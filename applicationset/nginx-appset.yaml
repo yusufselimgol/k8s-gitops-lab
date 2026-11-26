@@ -1,0 +1,36 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: nginx-multicluster
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            gitops.argoproj.io/managed: "true"
+        values:
+          overlay: '{{name}}'
+
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+
+  template:
+    metadata:
+      name: nginx-{{name}}
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/yusufselimgol/k8s-gitops-lab.git
+        targetRevision: main
+        path: apps/nginx/overlays/{{values.overlay}}
+      destination:
+        server: "{{server}}"
+        namespace: default
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
